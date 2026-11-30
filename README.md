@@ -53,34 +53,66 @@ export default defineConfig({
 });
 ```
 
-## Version autonome (`Orion.html`, sans Vite ni Node)
+## Version autonome (site statique, sans Vite ni Node)
 
-`node build-standalone.mjs` construit **un seul fichier** `Orion.html` qui contient l'application (React inclus) et le template de chat.
-Il se lance depuis n'importe quel hébergement statique (GitHub Pages, `npx serve`, etc.) ou en double-cliquant dessus.
-
-- Le modèle est téléchargé **directement depuis Hugging Face** au premier lancement (~850 Mo, avec progression), puis gardé dans le cache du
-  navigateur (Cache API) : les visites suivantes ne retéléchargent rien. Le cache n'existe pas en `file://` : servez le fichier en `http(s)`
-  pour ne pas retélécharger à chaque fois.
-- L'identité et les règles du modèle se modifient dans le bloc `<script id="orion-chat-template">` de `Orion.html` (même contenu que
-  `chat_template.jinja`). Bloc vide : le template d'origine du modèle est utilisé.
-- Pour changer l'origine du modèle : `ORION_MODEL_URL=https://… node build-standalone.mjs`.
-- **Indisponible dans cette version** (ces fonctions demandent le serveur Node) : recherche web 🌐, exécution de code ▶, pont Telegram.
-  Calculs exacts, mémoire durable et point de contrôle fonctionnent, car ils tournent dans le navigateur.
-- Les bibliothèques d'affichage (marked, KaTeX, highlight.js…) et onnxruntime-web sont chargées depuis un CDN : une connexion Internet est
-  nécessaire au chargement.
-
-## Structure du projet
+`node build-standalone.mjs` construit un dossier `dist/` prêt pour GitHub Pages ou tout hébergement statique :
 
 ```
-Orion.jsx                       toute l'interface + le worker du modèle
-server/
-  vite-plugin-websearch.js      routes /__web/search, /__web/context, /__web/agent, /__run
-  modelDownloader.js            téléchargement du modèle (/__model/download)
-public/models/LiquidAI/LFM2.5-1.2B-Thinking-ONNX/
-  tokenizer.json, tokenizer_config.json, chat_template.jinja, onnx/…
-telegram.js                     pont Telegram ⇄ Orion (optionnel)
-.env                            clés et réglages (voir plus bas)
+dist/index.html                  l'application (React inclus)
+dist/model/config.json           ┐
+dist/model/generation_config.json│ petits fichiers du modèle, hébergés AVEC votre site
+dist/model/tokenizer.json        │ (copiés depuis public/models/…, option --src)
+dist/model/tokenizer_config.json │ vos versions de tokenizer_config.json et
+dist/model/chat_template.jinja   ┘ chat_template.jinja (dossier courant) passent avant
+dist/.nojekyll
 ```
+
+- **Poids** : restent sur Hugging Face (`ORION_MODEL_URL`, par défaut `…/resolve/main`). Trop gros pour GitHub (limite de 100 Mo par fichier).
+  Téléchargés au premier lancement (~850 Mo, avec progression), puis gardés dans le cache du navigateur (Cache API, HTTPS seulement).
+- **Config, tokenizer et template** : lus depuis `model/` sur *votre* site (`ORION_CONFIG_URL`, par défaut `model`, relatif à la page).
+  Modifier `model/chat_template.jinja` suffit : aucune reconstruction nécessaire, rechargez la page.
+- **Template intégré** (facultatif) : `node build-standalone.mjs --embed-template` copie le template dans `index.html`
+  (bloc `orion-chat-template`) ; il passe alors avant `model/chat_template.jinja`.
+- **Indisponible dans cette version** (demande le serveur Node) : recherche web 🌐, exécution de code ▶, pont Telegram.
+  Calculs exacts, mémoire durable et point de contrôle fonctionnent.
+- onnxruntime-web et les bibliothèques d'affichage (marked, KaTeX…) viennent d'un CDN : connexion Internet nécessaire.
+- Servez en `http(s)` : en `file://` le navigateur bloque la lecture de `model/` et n'a pas de Cache API.
+
+Publication sur GitHub Pages : poussez le contenu de `dist/` (ou configurez Pages sur ce dossier).
+
+## Structure du dépôt
+
+```
+orion/
+├─ index.html                  page de développement (Vite)
+├─ package.json                scripts : dev, build, preview, telegram
+├─ vite.config.js              plugins : recherche web + téléchargeur de modèle
+├─ build-standalone.mjs        construit dist/ (site statique pour GitHub Pages)
+├─ chat_template.jinja         VOTRE template (identité, règles) : passe avant celui du modèle
+├─ tokenizer_config.json       votre config du tokenizer (JSON valide), copiée dans dist/model/
+├─ .env.example                BRAVE_API_KEY, ORION_RUN, ORION_RUN_DIR  (copier en .env, jamais commité)
+├─ README.md
+├─ .gitignore
+├─ .github/workflows/pages.yml publication automatique sur GitHub Pages à chaque push
+├─ src/
+│  ├─ main.jsx                 point d'entrée
+│  └─ Orion.jsx                toute l'interface + le worker du modèle
+├─ server/
+│  ├─ vite-plugin-websearch.js routes /__web/search, /__web/context, /__web/agent, /__run
+│  └─ modelDownloader.js       téléchargement du modèle en développement (/__model/download)
+├─ bridge/
+│  ├─ telegram.js              pont Telegram ⇄ Orion (optionnel)
+│  └─ .env.telegram.example
+└─ public/
+   ├─ icons/
+   └─ models/LiquidAI/LFM2.5-1.2B-Thinking-ONNX/
+      ├─ config.json, generation_config.json      ┐ versionnés dans git
+      ├─ tokenizer.json, tokenizer_config.json    │ (copiés dans dist/model/ par le build)
+      ├─ chat_template.jinja                      ┘
+      └─ onnx/model_q4.onnx, model_q4.onnx_data   NON versionnés (850 Mo, ignorés par .gitignore)
+```
+
+Généré et ignoré par git : `node_modules/`, `dist/` (le site publié), `.env`, `sandbox/`.
 
 ## Identité et règles du modèle : `chat_template.jinja`
 
@@ -143,7 +175,7 @@ Telegram ──► telegram.js ──WebSocket local──► page Orion (modèl
    ORION_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
    ```
 
-4. Lancez `npm run dev`, ouvrez l'onglet Orion (modèle chargé), puis `node telegram.js`.
+4. Lancez `npm run dev`, ouvrez l'onglet Orion (modèle chargé), puis `npm run telegram`.
 
 Sans `ALLOWED_IDS`, le bot refuse tout le monde et affiche l'identifiant de l'expéditeur dans la console et dans le chat, pour que vous le
 recopiez dans `.env` (liste séparée par des virgules). Le WebSocket n'accepte que les origines listées dans `ORION_ORIGINS`, et une seule
