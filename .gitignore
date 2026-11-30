@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+bridge/.env
+sandbox/
+# Poids du modèle (850 Mo) : jamais dans git. Les petits fichiers (config, tokenizer, template) restent versionnés.
+public/models/**/onnx/
+public/models/**/.manifest.json
+public/models/**/*.part
