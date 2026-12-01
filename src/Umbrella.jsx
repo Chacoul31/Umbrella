@@ -1,23 +1,4 @@
-/**
- * Umbrella.jsx — interface Umbrella (ex-Umbrella.html) convertie en React, en un seul fichier.
- *
- * Fusionne :
- *  - Umbrella.html : sidebar (groupes / épingles / recherche), thèmes, réglages, export MD/JSON/PDF,
- *    import JSON, pièces jointes + images, dictée, lecture vocale, édition / régénération,
- *    streaming SSE vers le serveur Flask (/stream, /stop, /capabilities) avec repli hors-ligne.
- *  - src/ (zip) : App.jsx (flux WebGPU : check → téléchargement /__model/download → load → generate),
- *    worker.js (LFM2.5-1.2B-Thinking-ONNX, cache KV, budget de réflexion, prompt « Umbrella »),
- *    Chat.jsx (bloc « raisonnement » repliable), Progress.jsx, icônes, index.css (scrollbar-thin, glass…).
- *
- * Deux moteurs, au choix dans Réglages › Moteur :
- *   "server" → serveur Flask local (par défaut, comme Umbrella.html)
- *   "local"  → modèle ONNX dans le navigateur (WebGPU) via un Web Worker intégré à ce fichier
- *
- * Dépendances npm : react react-dom (uniquement)
- * Librairies marked / DOMPurify / KaTeX / highlight.js : chargées depuis /vendor (local, hors-ligne),
- * avec repli CDN — exactement comme Umbrella.html (voir VENDOR plus bas).
- * Utilisation    : import Umbrella from "./Umbrella.jsx";  <Umbrella />
- */
+
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 
 /* ════════════════════════════════════════════════════════════
@@ -1985,7 +1966,7 @@ function UmbrellaApp() {
     const gs = { stop: false, ctrl: null, running: true };
     g.current = gs;
     setGen(true);
-    const L = { convId, text, images, history, think: "", thinkOpen: false, thinkTs: 0, thinkSecs: 0, shown: "", phase: "wait", err: null };
+    const L = { convId, text, images, history, think: "", thinkOpen: true, thinkTs: 0, thinkSecs: 0, shown: "", phase: "wait", err: null };
     setLive({ ...L });
 
     let thinkText = "", content = "", pending = "", raf = null;
