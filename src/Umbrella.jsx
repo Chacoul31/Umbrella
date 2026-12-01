@@ -2346,7 +2346,7 @@ function UmbrellaApp() {
   async function send() {
     const t = input.trim();
     if ((!t && !atts.length) || gen || !cur) return;
-    if (engine === "local" && lstatus !== "ready") { toast("Chargez d'abord le modèle local"); return; }
+    if (engine === "local" && lstatus !== "ready") { toast("Chargez d'abord Umbrella"); return; }
     const imgs = atts.filter((a) => a.dataUrl).map((a) => a.dataUrl);
     const m = { id: uid(), role: "user", c: t, atts: atts.filter((a) => !a.dataUrl).map((a) => a.name), imgs, h: hh() };
     const history = [...cur.msgs, m];
@@ -2536,7 +2536,7 @@ function UmbrellaApp() {
   const showHome = !hasMsgs && !live;
   const localNotReady = engine === "local" && lstatus !== "ready";
   const footTag = engine === "local"
-    ? lstatus === "ready" ? `Umbrella · modèle local${tps ? " · " + tps.toFixed(1) + " tok/s" : ""}` : "Umbrella · modèle local (non chargé)"
+    ? lstatus === "ready" ? `Umbrella · modèle local${tps ? " · " + tps.toFixed(1) + " tok/s" : ""}` : "Umbrella n'est pas encore chargé faite le en cliquant ci-dessus"
     : serverOK ? "Umbrella · connecté" : serverOK === false ? "Umbrella est une IA et peut commettre des erreurs. " : "Umbrella · assistant local";
 
   let lastGrp = "";
@@ -2594,22 +2594,22 @@ function UmbrellaApp() {
             onScroll={(e) => { const el = e.currentTarget; setJump(el.scrollHeight - el.scrollTop - el.clientHeight > 320); }}>
             {showHome && (
               <div className="home">
-                <h1 className="text-balance">Comment puis-je vous aidez aujourd'hui ?</h1>
-                <p className="sub"><strong><em>Umbrella is the latest generation of large language models, offering a comprehensive suite of dense and mixture-of-experts (MoE) models.</em></strong></p>
+                <h1 className="text-balance">On s'y remet, dites moi ce qui vous préoccupe aujourd'hui. Par quoi voulez-vous commencer ?</h1>
+                <p className="sub"><em>Umbrella peut faire de erreurs </em></p>
                 {engine === "local" && (
                   <div className="engine glass">
-                    {lstatus === "nogpu" && <p>WebGPU indisponible sur ce navigateur{lerror ? " — " + lerror : ""}. Utilisez Chrome/Edge récent, ou repassez au moteur « serveur » dans les Réglages.</p>}
+                    {lstatus === "nogpu" && <p>Nous n'avons pas trouvé de WebGPU disponible sur cet appareil assurer d'avoir un téléphone d'entré de gamme {lerror ? " — " + lerror : ""}.Ou utilisez Chrome/Edge/Safari récent sur Windows,Mac ou Linux. Veuillez contacter Sanogo's pour plus de détails </p>}
                     {(lstatus === "off" || lstatus === "checking") && <p>Vérification de WebGPU…</p>}
                     {lstatus === "idle" && (
                       <>
-                        <h3><BrainIcon size={18} /> LFM-2.5 Thinker</h3>
-                        <p>Modèle local exécuté dans votre navigateur (WebGPU). Il sera téléchargé une seule fois dans /models/.</p>
+                        <h3><BrainIcon size={18} /> Umbrella 2.5 Thinker</h3>
+                        <p>Ce Modèle est exécuté sur votre appareil aucune données n'est envoyée nulle part . Il sera téléchargé automatique depuis le serveur de Sanogo's.</p>
                         {lerror && <p className="err">⚠ {lerror}</p>}
-                        <button className="btn btn-gold" onClick={loadLocalModel}>Charger le modèle</button>
+                        <button className="btn btn-gold" onClick={loadLocalModel}>cliquer ici pour charger Umbrella</button>
                       </>
                     )}
                     {lstatus === "downloading" && (
-                      <><p>Téléchargement du modèle…</p><Progress text={dlFile} percentage={dlPct} /></>
+                      <><p>Nous téléchargeons Umbrella assurez-vous d'avoir une à internet stable …</p><Progress text={dlFile} percentage={dlPct} /></>
                     )}
                     {lstatus === "loading" && <><div className="spin" /><p>{lmsg || "Chargement…"}</p><p className="mut">Initialisation WebGPU…</p></>}
                   </div>
@@ -2643,7 +2643,7 @@ function UmbrellaApp() {
                 ))}
               </div>
               <div className="comp-row">
-                <button className="cbtn" title={visionOK ? "Joindre un fichier" : "Le modèle chargé ne comprend pas les images."} onClick={pickFiles}>📎</button>
+                <button className="cbtn" title={visionOK ? "Joindre un fichier" : "Umbrella ne comprend pas les images."} onClick={pickFiles}>📎</button>
                 <button className={"cbtn" + (thinking ? " think-on" : "")} title="Mode réflexion (raisonnement visible)"
                   onClick={() => { setThinking(!thinking); toast(!thinking ? "🧠 Mode réflexion activé" : "Mode réflexion désactivé"); }}><BrainIcon size={16} /></button>
                 <button className={"cbtn" + (set.web !== "off" ? " web-on" : "")} aria-pressed={set.web !== "off"}
